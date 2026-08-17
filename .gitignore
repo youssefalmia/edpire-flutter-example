@@ -1,0 +1,35 @@
+# Secrets. The API key must never be committed: this repo is public, and a
+# leaked key lets anyone mint tokens against your org.
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Flutter / Dart
+app/.dart_tool/
+app/.flutter-plugins-dependencies
+app/build/
+app/*.iml
+app/.idea/
+**/generated_plugin_registrant.*
+
+# Android
+app/android/.gradle/
+app/android/local.properties
+app/android/key.properties
+*.jks
+*.keystore
+
+# iOS
+app/ios/Pods/
+app/ios/.symlinks/
+app/ios/Flutter/Flutter.podspec
+app/ios/Flutter/ephemeral/
+
+# Editors / OS
+.vscode/
+.DS_Store
+Thumbs.db

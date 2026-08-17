@@ -1,0 +1,57 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import 'config.dart';
+
+/// Asks YOUR server for an embed token.
+///
+/// The app sends only an assessment ID. It never sends a learner ID: the server
+/// decides who the learner is, from its own session. If the app could name the
+/// learner, anyone could submit results as anyone else.
+class TokenService {
+  static Future<String> mint(String assessmentId) async {
+    final uri = Uri.parse('${Config.tokenServer}/api/edpire/token');
+
+    late final http.Response res;
+    try {
+      res = await http
+          .post(
+            uri,
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode({'assessmentId': assessmentId}),
+          )
+          .timeout(const Duration(seconds: 15));
+    } catch (e) {
+      throw TokenException(
+        'Could not reach the token server at ${Config.tokenServer}.\n\n'
+        'Is it running (npm start in server/)? On the Android emulator the host '
+        'machine is 10.0.2.2, not localhost.\n\n$e',
+      );
+    }
+
+    if (res.statusCode == 401) {
+      throw TokenException(
+        'The token server returned 401. Its resolveLearner returned null, which '
+        'is how it rejects an unauthenticated request.',
+      );
+    }
+    if (res.statusCode != 200) {
+      throw TokenException('Token server returned ${res.statusCode}: ${res.body}');
+    }
+
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    final token = body['token'];
+    if (token is! String || token.isEmpty) {
+      throw TokenException('Token server returned no token: ${res.body}');
+    }
+    return token;
+  }
+}
+
+class TokenException implements Exception {
+  final String message;
+  const TokenException(this.message);
+  @override
+  String toString() => message;
+}

@@ -1,0 +1,232 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+
+import 'config.dart';
+import 'token_service.dart';
+
+/// The whole integration.
+///
+/// Mint a token on your server, hand it to a WebView running the Edpire player,
+/// and listen for the result. Everything else in this repo is scaffolding.
+class AssessmentScreen extends StatefulWidget {
+  final String assessmentId;
+  const AssessmentScreen({required this.assessmentId, super.key});
+
+  @override
+  State<AssessmentScreen> createState() => _AssessmentScreenState();
+}
+
+class _AssessmentScreenState extends State<AssessmentScreen> {
+  String? _token;
+  String? _error;
+  Map<String, dynamic>? _result;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final token = await TokenService.mint(widget.assessmentId);
+      if (mounted) setState(() => _token = token);
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    }
+  }
+
+  /// The page the WebView runs.
+  ///
+  /// Loaded as inline data rather than from a URL, so there is no page to host.
+  /// The document then has an opaque origin, which Edpire allows precisely
+  /// because a native WebView has no origin to register. That is why there is
+  /// nothing to add to Allowed Embed Origins for mobile.
+  ///
+  /// `viewport-fit=cover` plus the safe-area padding keeps the player clear of
+  /// the notch and the home indicator.
+  String _html(String token) => '''
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #fff; }
+    /* The player fills its container, so the container needs a real height.
+       A container with no height collapses and the player disappears. */
+    #root {
+      height: 100vh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+               env(safe-area-inset-bottom) env(safe-area-inset-left);
+      box-sizing: border-box;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@edpire/sdk@${Config.sdkVersion}/dist/umd/index.global.js"></script>
+  <script>
+    // Surface load failures to Dart. Without this a CDN problem looks like a
+    // blank screen with no explanation.
+    if (typeof EdpireSDK === "undefined") {
+      window.flutter_inappwebview.callHandler("onError", {
+        code: "SDK_NOT_LOADED",
+        message: "The SDK bundle did not load. Check the device's connectivity."
+      });
+    } else {
+      EdpireSDK.EdpireAssessment.mount({
+        token: "$token",
+        container: "#root",
+        locale: "${Config.locale}",
+        onComplete: function (r) { window.flutter_inappwebview.callHandler("onComplete", r); },
+        onError: function (e) { window.flutter_inappwebview.callHandler("onError", e); }
+      });
+    }
+  </script>
+</body>
+</html>
+''';
+
+  @override
+  Widget build(BuildContext context) {
+    if (_error != null) {
+      return _ErrorView(
+        message: _error!,
+        onRetry: () {
+          setState(() {
+            _error = null;
+            _token = null;
+          });
+          _load();
+        },
+      );
+    }
+
+    if (_result != null) return _ResultView(result: _result!);
+
+    if (_token == null) {
+      return const Scaffold(
+        body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          CircularProgressIndicator(),
+          SizedBox(height: 16),
+          Text('Minting a token on your server...'),
+        ])),
+      );
+    }
+
+    return Scaffold(
+      body: SafeArea(
+        child: InAppWebView(
+          initialData: InAppWebViewInitialData(data: _html(_token!), mimeType: 'text/html'),
+          initialSettings: InAppWebViewSettings(
+            // The player is a full web app: it needs JS, and it needs to be
+            // allowed to fetch the SDK bundle and talk to the Edpire API.
+            javaScriptEnabled: true,
+            transparentBackground: true,
+            // Let the page resize when the soft keyboard opens, so a typed
+            // answer near the bottom of the screen is not hidden behind it.
+            useHybridComposition: true,
+            // Media questions record audio or video. Without this the browser
+            // prompt never resolves and the question silently does nothing.
+            mediaPlaybackRequiresUserGesture: false,
+          ),
+          onWebViewCreated: (controller) {
+            controller.addJavaScriptHandler(
+              handlerName: 'onComplete',
+              callback: (args) {
+                final r = Map<String, dynamic>.from(args.first as Map);
+                debugPrint('[edpire] complete ${r['score']}/${r['max_score']}');
+                if (mounted) setState(() => _result = r);
+                return null;
+              },
+            );
+            controller.addJavaScriptHandler(
+              handlerName: 'onError',
+              callback: (args) {
+                final e = Map<String, dynamic>.from(args.first as Map);
+                debugPrint('[edpire] error ${e['code']}: ${e['message']}');
+                if (mounted) setState(() => _error = '${e['code']}\n\n${e['message']}');
+                return null;
+              },
+            );
+          },
+          // Everything the page logs shows up in `flutter run`, which is the
+          // difference between debugging this and guessing at it.
+          onConsoleMessage: (_, msg) => debugPrint('[webview] ${msg.message}'),
+          onReceivedError: (_, request, error) =>
+              debugPrint('[webview] load error ${request.url}: ${error.description}'),
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultView extends StatelessWidget {
+  final Map<String, dynamic> result;
+  const _ResultView({required this.result});
+
+  @override
+  Widget build(BuildContext context) {
+    final score = result['score'];
+    final max = result['max_score'];
+    final pct = result['percentage'];
+    final passed = result['passed'] == true;
+    final provisional = result['awaiting_manual_grading'] == true;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Result')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(passed ? Icons.check_circle : Icons.info_outline,
+                size: 64, color: passed ? Colors.green : Colors.orange),
+            const SizedBox(height: 16),
+            Text('$score / $max',
+                style: const TextStyle(fontSize: 44, fontWeight: FontWeight.bold)),
+            Text('$pct%', style: const TextStyle(fontSize: 18, color: Colors.black54)),
+            const SizedBox(height: 12),
+            if (provisional)
+              const Text(
+                'Provisional. Open-response answers still need a teacher, so wait '
+                'for the submission.grading.completed webhook before showing this '
+                'as final.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.orange),
+              ),
+            const SizedBox(height: 24),
+            const Text(
+              'This came from onComplete in the WebView. Treat it as a UI hint. '
+              'Record the authoritative result server-side from the webhook.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Colors.black45),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Something went wrong')),
+        body: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+            const SizedBox(height: 16),
+            SelectableText(message, textAlign: TextAlign.center),
+            const SizedBox(height: 24),
+            FilledButton(onPressed: onRetry, child: const Text('Try again')),
+          ]),
+        ),
+      );
+}
