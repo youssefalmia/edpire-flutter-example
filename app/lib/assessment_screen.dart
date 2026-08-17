@@ -45,7 +45,8 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
   ///
   /// `viewport-fit=cover` plus the safe-area padding keeps the player clear of
   /// the notch and the home indicator.
-  String _html(String token) => '''
+  String _html(String token) =>
+      '''
 <!DOCTYPE html>
 <html>
 <head>
@@ -104,106 +105,137 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
       );
     }
 
-    if (_result != null) return _ResultView(result: _result!);
-
     if (_token == null) {
       return const Scaffold(
-        body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          CircularProgressIndicator(),
-          SizedBox(height: 16),
-          Text('Minting a token on your server...'),
-        ])),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Minting a token on your server...'),
+            ],
+          ),
+        ),
       );
     }
 
+    // Deliberately NOT navigating away on completion.
+    //
+    // After submitting, the player rewrites itself into the corrected paper:
+    // a score banner, per-question marks, and the answer key on anything the
+    // learner missed. That review is most of the value of an assessment, and
+    // replacing it with a native "you scored 1/4" screen throws it away.
+    //
+    // So onComplete records the result and adds a bar underneath instead. The
+    // learner keeps scrolling their corrections for as long as they like.
     return Scaffold(
       body: SafeArea(
-        child: InAppWebView(
-          initialData: InAppWebViewInitialData(data: _html(_token!), mimeType: 'text/html'),
-          initialSettings: InAppWebViewSettings(
-            // The player is a full web app: it needs JS, and it needs to be
-            // allowed to fetch the SDK bundle and talk to the Edpire API.
-            javaScriptEnabled: true,
-            transparentBackground: true,
-            // Let the page resize when the soft keyboard opens, so a typed
-            // answer near the bottom of the screen is not hidden behind it.
-            useHybridComposition: true,
-            // Media questions record audio or video. Without this the browser
-            // prompt never resolves and the question silently does nothing.
-            mediaPlaybackRequiresUserGesture: false,
-          ),
-          onWebViewCreated: (controller) {
-            controller.addJavaScriptHandler(
-              handlerName: 'onComplete',
-              callback: (args) {
-                final r = Map<String, dynamic>.from(args.first as Map);
-                debugPrint('[edpire] complete ${r['score']}/${r['max_score']}');
-                if (mounted) setState(() => _result = r);
-                return null;
-              },
-            );
-            controller.addJavaScriptHandler(
-              handlerName: 'onError',
-              callback: (args) {
-                final e = Map<String, dynamic>.from(args.first as Map);
-                debugPrint('[edpire] error ${e['code']}: ${e['message']}');
-                if (mounted) setState(() => _error = '${e['code']}\n\n${e['message']}');
-                return null;
-              },
-            );
-          },
-          // Everything the page logs shows up in `flutter run`, which is the
-          // difference between debugging this and guessing at it.
-          onConsoleMessage: (_, msg) => debugPrint('[webview] ${msg.message}'),
-          onReceivedError: (_, request, error) =>
-              debugPrint('[webview] load error ${request.url}: ${error.description}'),
+        child: Column(
+          children: [
+            Expanded(child: _player()),
+            if (_result != null) _ResultBar(result: _result!),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _player() {
+    return InAppWebView(
+      initialData: InAppWebViewInitialData(
+        data: _html(_token!),
+        mimeType: 'text/html',
+      ),
+      initialSettings: InAppWebViewSettings(
+        // The player is a full web app: it needs JS, and it needs to be
+        // allowed to fetch the SDK bundle and talk to the Edpire API.
+        javaScriptEnabled: true,
+        transparentBackground: true,
+        // Let the page resize when the soft keyboard opens, so a typed
+        // answer near the bottom of the screen is not hidden behind it.
+        useHybridComposition: true,
+        // Media questions record audio or video. Without this the browser
+        // prompt never resolves and the question silently does nothing.
+        mediaPlaybackRequiresUserGesture: false,
+      ),
+      onWebViewCreated: (controller) {
+        controller.addJavaScriptHandler(
+          handlerName: 'onComplete',
+          callback: (args) {
+            final r = Map<String, dynamic>.from(args.first as Map);
+            debugPrint('[edpire] complete ${r['score']}/${r['max_score']}');
+            if (mounted) setState(() => _result = r);
+            return null;
+          },
+        );
+        controller.addJavaScriptHandler(
+          handlerName: 'onError',
+          callback: (args) {
+            final e = Map<String, dynamic>.from(args.first as Map);
+            debugPrint('[edpire] error ${e['code']}: ${e['message']}');
+            if (mounted) {
+              setState(() => _error = '${e['code']}\n\n${e['message']}');
+            }
+            return null;
+          },
+        );
+      },
+      // Everything the page logs shows up in `flutter run`, which is the
+      // difference between debugging this and guessing at it.
+      onConsoleMessage: (_, msg) => debugPrint('[webview] ${msg.message}'),
+      onReceivedError: (_, request, error) => debugPrint(
+        '[webview] load error ${request.url}: ${error.description}',
       ),
     );
   }
 }
 
-class _ResultView extends StatelessWidget {
+/// A thin bar under the corrected assessment.
+///
+/// Deliberately small. The player above it is already showing the score banner
+/// and the per-question marks, so repeating the number here in large type would
+/// just compete with it. This exists to give the learner a way out, and to prove
+/// the result reached Dart.
+class _ResultBar extends StatelessWidget {
   final Map<String, dynamic> result;
-  const _ResultView({required this.result});
+  const _ResultBar({required this.result});
 
   @override
   Widget build(BuildContext context) {
-    final score = result['score'];
-    final max = result['max_score'];
-    final pct = result['percentage'];
-    final passed = result['passed'] == true;
     final provisional = result['awaiting_manual_grading'] == true;
+    final passed = result['passed'] == true;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Result')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(passed ? Icons.check_circle : Icons.info_outline,
-                size: 64, color: passed ? Colors.green : Colors.orange),
-            const SizedBox(height: 16),
-            Text('$score / $max',
-                style: const TextStyle(fontSize: 44, fontWeight: FontWeight.bold)),
-            Text('$pct%', style: const TextStyle(fontSize: 18, color: Colors.black54)),
-            const SizedBox(height: 12),
-            if (provisional)
-              const Text(
-                'Provisional. Open-response answers still need a teacher, so wait '
-                'for the submission.grading.completed webhook before showing this '
-                'as final.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.orange),
-              ),
-            const SizedBox(height: 24),
-            const Text(
-              'This came from onComplete in the WebView. Treat it as a UI hint. '
-              'Record the authoritative result server-side from the webhook.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Colors.black45),
+    return Material(
+      elevation: 8,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        child: Row(
+          children: [
+            Icon(
+              provisional
+                  ? Icons.hourglass_top
+                  : (passed ? Icons.check_circle : Icons.info_outline),
+              color: provisional
+                  ? Colors.orange
+                  : (passed ? Colors.green : Colors.orange),
+              size: 20,
             ),
-          ]),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                provisional
+                    ? 'Score is provisional. Open responses still need a teacher.'
+                    : 'Scroll up to review the corrections.',
+                style: const TextStyle(fontSize: 13),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              child: const Text('Done'),
+            ),
+          ],
         ),
       ),
     );
@@ -217,16 +249,19 @@ class _ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Something went wrong')),
-        body: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
-            const SizedBox(height: 16),
-            SelectableText(message, textAlign: TextAlign.center),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: onRetry, child: const Text('Try again')),
-          ]),
-        ),
-      );
+    appBar: AppBar(title: const Text('Something went wrong')),
+    body: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.error_outline, size: 48, color: Colors.red),
+          const SizedBox(height: 16),
+          SelectableText(message, textAlign: TextAlign.center),
+          const SizedBox(height: 24),
+          FilledButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
+      ),
+    ),
+  );
 }

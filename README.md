@@ -96,15 +96,28 @@ Each of these is handled in the code, and each is a real failure we hit.
 
 **The container needs a height.** The player fills its container. A container with no explicit height collapses to zero and the player vanishes with no error. Hence `height: 100vh` on `#root`.
 
-**Android blocks cleartext HTTP.** Since API 28, `http://` is refused by default, so the token fetch to `10.0.2.2` fails with `CLEARTEXT_NOT_PERMITTED` and the app looks like it is hanging. Fixed by `android/app/src/debug/res/xml/network_security_config.xml`, scoped to loopback and the emulator host, and absent from release builds.
+**Android blocks cleartext HTTP.** Since API 28, `http://` is refused by default, so the token fetch fails with `CLEARTEXT_NOT_PERMITTED` and the app looks like it is hanging. Fixed by `android/app/src/debug/res/xml/network_security_config.xml`. It permits cleartext in **debug builds only**, because the address of your dev machine is not knowable in advance: the emulator uses `10.0.2.2` and a physical device uses your laptop's LAN IP, which changes between networks. Release builds still require HTTPS everywhere.
 
 **INTERNET must be in the main manifest.** Flutter only adds it to `src/debug`, which is enough for hot reload but leaves a release build with no network at all. Added to `src/main/AndroidManifest.xml`.
 
 **Nothing to register for mobile.** The Edpire embed player is origin-scoped on the web, and a native WebView loading inline HTML has an opaque origin. Edpire accepts that deliberately, so there is no origin to add for mobile. The token is what authorises the request.
 
+**Drag-and-drop needs a press-and-hold.** On touch, the learner must hold a draggable item still for about 120 ms before it lifts. A tap-and-flick does nothing. This is deliberate: without it, every scroll that began on a draggable word would drag the word instead. It bites automated tests hardest, since synthetic gestures start moving immediately and report drag as broken when it works fine with a real finger.
+
 **Pin the SDK version.** `@edpire/sdk` is pre-1.0, so minor releases can change behaviour. `Config.sdkVersion` pins it. Bump it on purpose.
 
 **The bundle is around 700 KB gzipped**, because it carries React, the maths renderer and the rich text engine. Load it on the screen that runs the assessment, not at app start.
+
+## Stay in the player after submitting
+
+When the learner submits, the player rewrites itself into the corrected paper: a
+score banner, per-question marks, and the answer key on anything they missed.
+That review is most of the value of an assessment.
+
+So this example does **not** navigate away in `onComplete`. It records the
+result and adds a thin bar underneath, leaving the corrections on screen for as
+long as the learner wants them. Replacing the player with a native "you scored
+1/4" screen is easy to write and throws away the part that teaches.
 
 ## Treat `onComplete` as a UI hint
 
@@ -120,9 +133,9 @@ Deliberately. Add them from your own app, not from here:
 
 ## Docs
 
-- [Two ways to ship](https://docs.edpire.com/developer/integration-guide) — the two shapes an integration can take
-- [Embedded Player](https://docs.edpire.com/developer/sdk/embedded-player) — every option and callback
-- [Mobile and WebView](https://docs.edpire.com/developer/mobile) — React Native, Flutter, native
+- [Two ways to ship](https://docs.edpire.com/developer/integration-guide), the two shapes an integration can take
+- [Embedded Player](https://docs.edpire.com/developer/sdk/embedded-player), every option and callback
+- [Mobile and WebView](https://docs.edpire.com/developer/mobile), covering React Native, Flutter and native
 
 ## Licence
 

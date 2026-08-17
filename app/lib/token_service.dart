@@ -37,7 +37,9 @@ class TokenService {
       );
     }
     if (res.statusCode != 200) {
-      throw TokenException('Token server returned ${res.statusCode}: ${res.body}');
+      throw TokenException(
+        'Token server returned ${res.statusCode}: ${res.body}',
+      );
     }
 
     final body = jsonDecode(res.body) as Map<String, dynamic>;
