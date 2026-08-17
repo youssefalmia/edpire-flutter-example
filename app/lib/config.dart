@@ -27,6 +27,14 @@ class Config {
   /// A published assessment in your Edpire org.
   static const assessmentId = String.fromEnvironment('ASSESSMENT_ID');
 
+  /// Which Edpire the player talks to. Empty means the SDK default,
+  /// https://edpire.com, which is what you want in production.
+  ///
+  /// Override it to point at staging or a self-hosted instance. Remember this
+  /// value is resolved inside the WebView on the device, so `localhost` means
+  /// the device. Use `10.0.2.2` for the Android emulator, as above.
+  static const edpireBaseUrl = String.fromEnvironment('EDPIRE_BASE_URL');
+
   /// Pinned deliberately. The SDK is pre-1.0, so a minor release can change
   /// behaviour under you. Bump this on purpose, not by accident.
   static const sdkVersion = '0.6.10';

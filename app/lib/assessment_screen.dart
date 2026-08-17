@@ -79,7 +79,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
       EdpireSDK.EdpireAssessment.mount({
         token: "$token",
         container: "#root",
-        locale: "${Config.locale}",
+        locale: "${Config.locale}",${Config.edpireBaseUrl.isEmpty ? '' : '\n        baseUrl: "${Config.edpireBaseUrl}",'}
         onComplete: function (r) { window.flutter_inappwebview.callHandler("onComplete", r); },
         onError: function (e) { window.flutter_inappwebview.callHandler("onError", e); }
       });
