@@ -24,9 +24,6 @@ class Config {
     defaultValue: 'http://10.0.2.2:8787',
   );
 
-  /// A published assessment in your Edpire org.
-  static const assessmentId = String.fromEnvironment('ASSESSMENT_ID');
-
   /// Which Edpire the player talks to. Empty means the SDK default,
   /// https://edpire.com, which is what you want in production.
   ///
@@ -43,6 +40,4 @@ class Config {
   /// This is the assessment's language, not your app's UI language: a French
   /// exercise reads left to right even inside a right-to-left product.
   static const locale = String.fromEnvironment('LOCALE', defaultValue: 'en');
-
-  static bool get isConfigured => assessmentId.isNotEmpty;
 }

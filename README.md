@@ -6,13 +6,13 @@ Flutter is not a JavaScript environment, and that is deliberate. The Edpire play
 
 <table>
 <tr>
-<td width="25%"><img src="docs/screenshots/01-home.png" alt="Launcher screen" /></td>
+<td width="25%"><img src="docs/screenshots/01-home.png" alt="Picker listing published assessments by title" /></td>
 <td width="25%"><img src="docs/screenshots/02-assessment.png" alt="Assessment rendering in a WebView" /></td>
 <td width="25%"><img src="docs/screenshots/03-corrected.png" alt="Corrected assessment after submitting" /></td>
 <td width="25%"><img src="docs/screenshots/04-dragdrop.png" alt="Drag and drop question with the answer key revealed" /></td>
 </tr>
 <tr>
-<td align="center"><sub><b>1.</b> Your app</sub></td>
+<td align="center"><sub><b>1.</b> Pick by title, not by ID</sub></td>
 <td align="center"><sub><b>2.</b> The player, in a WebView</sub></td>
 <td align="center"><sub><b>3.</b> Graded in place</sub></td>
 <td align="center"><sub><b>4.</b> Answer key revealed</sub></td>
@@ -63,17 +63,27 @@ cp .env.example .env      # paste your EDPIRE_API_KEY into it
 npm start
 ```
 
-Verify: `curl http://localhost:8787/health` returns `{"ok":true}`.
+On start it prints the published assessments it can see, which is the quickest way to confirm your API key works:
+
+```
+Published assessments (showing up to 5):
+  72aff028-8133-46b5-8330-ed2938a2344b  Ma première évaluation
+  8bc07441-a4b1-4f06-88b3-9d7ccc7426e2  Test to fix AI issue
+```
+
+If that list is empty, create and publish an assessment in Edpire first. Only published assessments can be played, and the app will tell you the same thing with a link to the [quickstart](https://docs.edpire.com/quickstart).
 
 ### 2. Run the app
 
 ```bash
 cd app
 flutter pub get
-flutter run --dart-define=ASSESSMENT_ID=<your-assessment-uuid> --dart-define=TOKEN_SERVER=http://10.0.2.2:8787
+flutter run --dart-define=TOKEN_SERVER=http://10.0.2.2:8787
 ```
 
-Keep it on one line. `--dart-define` is compile-time, so changing these values needs a full restart, not a hot reload.
+**Notice there is no assessment ID.** The app asks your server which assessments are published and lists them by title, so nobody ever reads or types an Edpire UUID. That is the pattern you want in your own admin too.
+
+`--dart-define` is compile-time, so changing `TOKEN_SERVER` needs a full restart, not a hot reload.
 
 ### Pointing `TOKEN_SERVER` at the right address
 
@@ -164,7 +174,7 @@ Every one of these is already handled in the code. They are listed because each 
 
 | Symptom | Cause |
 |---|---|
-| "No assessment configured" | The `--dart-define` flags did not reach the build. Keep the command on one line, and remember they are compile-time. |
+| The list is empty | Nothing is published in your org. Create and publish an assessment in Edpire, then reload. Drafts never appear. |
 | Stuck on "Minting a token" | The device cannot reach `TOKEN_SERVER`. Check the address table above, that the server is running, and your firewall. |
 | "Failed to connect to Edpire" | The device reached your server but the WebView could not reach Edpire. Check connectivity, and that you are on `@edpire/sdk` 0.6.10 or later. |
 | Player area is blank | The container collapsed to zero height, or the SDK bundle did not load. Check `flutter run` output for `[webview]` lines. |
