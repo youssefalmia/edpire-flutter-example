@@ -2,7 +2,7 @@
 
 A minimal, working example of embedding an [Edpire](https://edpire.com) assessment in a Flutter app.
 
-Flutter is not a JavaScript environment, and that is deliberate. The Edpire player runs inside a WebView, so this same approach works in React Native, native iOS and Android, or anything else that can display a web view. Only the widget code here is Flutter-specific.
+The Edpire player runs inside a WebView, so this same approach works in React Native, native iOS and Android, or anything else that can display a web view. Only the widget code here is Flutter-specific.
 
 <table>
 <tr>
@@ -81,7 +81,7 @@ flutter pub get
 flutter run --dart-define=TOKEN_SERVER=http://10.0.2.2:8787
 ```
 
-**Notice there is no assessment ID.** The app asks your server which assessments are published and lists them by title, so nobody ever reads or types an Edpire UUID. That is the pattern you want in your own admin too.
+The app lists your published assessments by title. Tap one to play it.
 
 `--dart-define` is compile-time, so changing `TOKEN_SERVER` needs a full restart, not a hot reload.
 
@@ -142,7 +142,7 @@ The bundle carries its own React inside a closure, so your stack and your React 
 
 When the learner submits, the player rewrites itself into the corrected paper: a score banner, per-question marks, and the answer key on anything they missed. Screens 3 and 4 above are that view.
 
-That review is most of the value of an assessment, so this example does **not** navigate away in `onComplete`. It records the result and adds a thin bar underneath, leaving the corrections on screen for as long as the learner wants. Replacing the player with a native "you scored 1/4" screen is easy to write and throws away the part that teaches.
+So this example does **not** navigate away in `onComplete`. It records the result and adds a thin bar underneath, leaving the corrections on screen for as long as the learner wants.
 
 ## Treat `onComplete` as a UI hint
 

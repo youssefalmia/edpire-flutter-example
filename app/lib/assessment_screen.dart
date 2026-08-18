@@ -120,15 +120,12 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
       );
     }
 
-    // Deliberately NOT navigating away on completion.
+    // onComplete does not navigate away.
     //
     // After submitting, the player rewrites itself into the corrected paper:
     // a score banner, per-question marks, and the answer key on anything the
-    // learner missed. That review is most of the value of an assessment, and
-    // replacing it with a native "you scored 1/4" screen throws it away.
-    //
-    // So onComplete records the result and adds a bar underneath instead. The
-    // learner keeps scrolling their corrections for as long as they like.
+    // learner missed. So the result is recorded and a bar is added underneath,
+    // leaving those corrections on screen.
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -193,10 +190,8 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
 
 /// A thin bar under the corrected assessment.
 ///
-/// Deliberately small. The player above it is already showing the score banner
-/// and the per-question marks, so repeating the number here in large type would
-/// just compete with it. This exists to give the learner a way out, and to prove
-/// the result reached Dart.
+/// The player above already shows the score and the per-question marks, so this
+/// only offers a way out and confirms the result reached Dart.
 class _ResultBar extends StatelessWidget {
   final Map<String, dynamic> result;
   const _ResultBar({required this.result});
