@@ -124,7 +124,7 @@ and inside that HTML:
 
 ```html
 <div id="root" style="height: 100vh"></div>
-<script src="https://cdn.jsdelivr.net/npm/@edpire/sdk@0.6.10/dist/umd/index.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@edpire/sdk@0.6.11/dist/umd/index.global.js"></script>
 <script>
   EdpireSDK.EdpireAssessment.mount({
     token: "...",
@@ -176,7 +176,7 @@ Every one of these is already handled in the code. They are listed because each 
 |---|---|
 | The list is empty | Nothing is published in your org. Create and publish an assessment in Edpire, then reload. Drafts never appear. |
 | Stuck on "Minting a token" | The device cannot reach `TOKEN_SERVER`. Check the address table above, that the server is running, and your firewall. |
-| "Failed to connect to Edpire" | The device reached your server but the WebView could not reach Edpire. Check connectivity, and that you are on `@edpire/sdk` 0.6.10 or later. |
+| "Failed to connect to Edpire" | The device reached your server but the WebView could not reach Edpire. Check connectivity, and that you are on `@edpire/sdk` 0.6.11 or later. |
 | Player area is blank | The container collapsed to zero height, or the SDK bundle did not load. Check `flutter run` output for `[webview]` lines. |
 | Gradle fails with `IllegalArgumentException: <version>` | Android Studio ships its own JDK, currently 25, which Gradle 8.x cannot parse. Point Flutter at a JDK 21: `flutter config --jdk-dir="/path/to/jdk-21"`. |
 | Dragging does nothing | Hold the item still for a moment before moving. See the press-and-hold note above. |
@@ -197,7 +197,9 @@ Deliberately. Bring these from your own app:
 
 ## Verified on
 
-Flutter 3.41.9 stable, `@edpire/sdk` 0.6.10, on an Android 15 emulator and a physical Android device. iOS uses the same WebView approach and the same token endpoint.
+Flutter 3.41.9 stable, on an Android 15 emulator and a physical Android device. iOS uses the same WebView approach and the same token endpoint.
+
+The device run used `@edpire/sdk` 0.6.10. The pin is now 0.6.11, whose bundle was verified loading and rendering from an opaque origin, which is the condition a WebView creates.
 
 ## Documentation
 
