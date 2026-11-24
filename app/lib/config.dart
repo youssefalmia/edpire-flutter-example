@@ -34,7 +34,7 @@ class Config {
 
   /// Pinned deliberately. The SDK is pre-1.0, so a minor release can change
   /// behaviour under you. Bump this on purpose, not by accident.
-  static const sdkVersion = '0.6.11';
+  static const sdkVersion = '0.12.1';
 
   /// Learner-facing language of the assessment, which decides text direction.
   /// This is the assessment's language, not your app's UI language: a French

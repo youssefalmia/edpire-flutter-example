@@ -123,8 +123,8 @@ InAppWebView(
 and inside that HTML:
 
 ```html
-<div id="root" style="height: 100vh"></div>
-<script src="https://cdn.jsdelivr.net/npm/@edpire/sdk@0.6.11/dist/umd/index.global.js"></script>
+<div id="root" style="min-height: 100vh"></div>
+<script src="https://cdn.jsdelivr.net/npm/@edpire/sdk@0.12.1/dist/umd/index.global.js"></script>
 <script>
   EdpireSDK.EdpireAssessment.mount({
     token: "...",
@@ -137,6 +137,23 @@ and inside that HTML:
 The bundle carries its own React inside a closure, so your stack and your React version are irrelevant to it.
 
 ---
+
+## Show your learners by name
+
+The token server sends the learner's name and email with the token, so teachers see "Amira Ben Salah" on Edpire's results and grading screens instead of `demo-learner-001`. `resolveLearner` in `server/server.mjs` returns them with the ref:
+
+```js
+resolveLearner: async (req) => {
+  const session = await auth.getSession(req.headers)
+  if (!session) return null
+  return { ref: session.user.id, name: session.user.fullName, email: session.user.email }
+},
+```
+
+- Both are optional. Return the ref alone, as a string, and nothing changes.
+- The name shows on papers already submitted under that ref too, and a new name replaces the old one everywhere.
+- The email shows only on the learner's detail in Edpire and in the results CSV.
+- The server needs `@edpire/sdk` 0.12.1. The player version in the app doesn't matter: the name goes from your server, never from the device.
 
 ## Stay in the player after submitting
 
@@ -154,7 +171,7 @@ It is the fastest way to show a score, and it is a client callback. Record the a
 
 Every one of these is already handled in the code. They are listed because each cost us real time to find.
 
-**The container needs an explicit height.** The player fills its container, and a container with no height collapses to zero. The player vanishes with no error. Hence `height: 100vh` on `#root`.
+**Give `#root` a minimum height, never a fixed one.** The player is at least as tall as the screen and grows with the paper, so the WebView's page scrolls and the player's top bar sticks to the top (SDK 0.11.0 and later). A fixed `height: 100vh` gives the learner two scrollers, or cuts the paper off. Hence `min-height: 100vh` on `#root`.
 
 **Drag-and-drop needs a press-and-hold.** On touch, hold a draggable item still for about 120 ms before it lifts. A tap-and-flick does nothing. This is deliberate: without it, every scroll that began on a draggable word would drag the word instead. It catches automated tests hardest, because synthetic gestures start moving immediately and report drag as broken when it works fine with a real finger.
 
@@ -177,7 +194,9 @@ Every one of these is already handled in the code. They are listed because each 
 | The list is empty | Nothing is published in your org. Create and publish an assessment in Edpire, then reload. Drafts never appear. |
 | Stuck on "Minting a token" | The device cannot reach `TOKEN_SERVER`. Check the address table above, that the server is running, and your firewall. |
 | "Failed to connect to Edpire" | The device reached your server but the WebView could not reach Edpire. Check connectivity, and that you are on `@edpire/sdk` 0.6.11 or later. |
-| Player area is blank | The container collapsed to zero height, or the SDK bundle did not load. Check `flutter run` output for `[webview]` lines. |
+| Player area is blank | The SDK bundle did not load. Check `flutter run` output for `[webview]` lines. |
+| Two scrollbars, or the paper cut off at the bottom | `#root` has a fixed `height`. Use `min-height` (SDK 0.11.0 and later) |
+| Teachers see `demo-learner-001`, not a name | `resolveLearner` returns a string, or the server is on `@edpire/sdk` before 0.12.1 |
 | Gradle fails with `IllegalArgumentException: <version>` | Android Studio ships its own JDK, currently 25, which Gradle 8.x cannot parse. Point Flutter at a JDK 21: `flutter config --jdk-dir="/path/to/jdk-21"`. |
 | Dragging does nothing | Hold the item still for a moment before moving. See the press-and-hold note above. |
 
@@ -199,7 +218,7 @@ Deliberately. Bring these from your own app:
 
 Flutter 3.41.9 stable, on an Android 15 emulator and a physical Android device. iOS uses the same WebView approach and the same token endpoint.
 
-The device run used `@edpire/sdk` 0.6.10. The pin is now 0.6.11, whose bundle was verified loading and rendering from an opaque origin, which is the condition a WebView creates.
+The device run used `@edpire/sdk` 0.6.10. The pin is now 0.12.1 (25 November 2026): the server sends names, and this app's player HTML was checked at phone width against a local Edpire with that bundle (one scroller, the top bar sticking). That check ran in a desktop browser, not on a device.
 
 ## Documentation
 

@@ -54,11 +54,12 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
   <meta name="viewport"
         content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <style>
-    html, body { margin: 0; padding: 0; height: 100%; background: #fff; }
-    /* The player fills its container, so the container needs a real height.
-       A container with no height collapses and the player disappears. */
+    html, body { margin: 0; padding: 0; background: #fff; }
+    /* The player is at least as tall as the screen and grows with the paper:
+       the page scrolls and the player's top bar sticks to the top (SDK 0.11.0
+       and later). So min-height, never a fixed height. */
     #root {
-      height: 100vh;
+      min-height: 100vh;
       padding: env(safe-area-inset-top) env(safe-area-inset-right)
                env(safe-area-inset-bottom) env(safe-area-inset-left);
       box-sizing: border-box;
