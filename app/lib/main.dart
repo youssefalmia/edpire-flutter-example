@@ -80,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: Text(
-            'Token server: ${Config.tokenServer}   ·   SDK ${Config.sdkVersion}',
+            'Token server: ${Config.tokenServer}   ·   SDK v1',
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 11, color: Colors.black45),
           ),

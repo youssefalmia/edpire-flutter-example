@@ -55,6 +55,10 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
         content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <style>
     html, body { margin: 0; padding: 0; background: #fff; }
+    /* The player takes its typography from the page on purpose, so it looks
+       like your app. A WebView page with no font gets the platform default,
+       which on iOS is Times. Put your app's font here. */
+    body { font-family: system-ui, -apple-system, Roboto, sans-serif; line-height: 1.5; }
     /* The player is at least as tall as the screen and grows with the paper:
        the page scrolls and the player's top bar sticks to the top (SDK 0.11.0
        and later). So min-height, never a fixed height. */
@@ -68,10 +72,11 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
 </head>
 <body>
   <div id="root"></div>
-  <script src="https://cdn.jsdelivr.net/npm/@edpire/sdk@${Config.sdkVersion}/dist/umd/index.global.js"></script>
+  <script src="${Config.sdkUrl}"></script>
   <script>
-    // Surface load failures to Dart. Without this a CDN problem looks like a
-    // blank screen with no explanation.
+    // Surface load failures to Dart. Without this, the device being offline
+    // (the bundle comes from edpire.com and jsDelivr) looks like a blank
+    // screen with no explanation.
     if (typeof EdpireSDK === "undefined") {
       window.flutter_inappwebview.callHandler("onError", {
         code: "SDK_NOT_LOADED",

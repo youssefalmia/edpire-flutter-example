@@ -4,7 +4,7 @@
 /// committed source:
 ///
 ///   flutter run --dart-define=TOKEN_SERVER=http://10.0.2.2:8787 \
-///               --dart-define=ASSESSMENT_ID=your-uuid
+///               --dart-define=EDPIRE_WORKSPACE=your-workspace
 library;
 
 class Config {
@@ -32,9 +32,21 @@ class Config {
   /// the device. Use `10.0.2.2` for the Android emulator, as above.
   static const edpireBaseUrl = String.fromEnvironment('EDPIRE_BASE_URL');
 
-  /// Pinned deliberately. The SDK is pre-1.0, so a minor release can change
-  /// behaviour under you. Bump this on purpose, not by accident.
-  static const sdkVersion = '0.12.1';
+  /// Your workspace's slug: the `w=` in your script tag, under Settings ->
+  /// Integrations in Edpire (`https://edpire.com/sdk/v1.js?w=<slug>`).
+  ///
+  /// The player loads from that URL, which updates itself: edpire.com
+  /// redirects it to the exact 1.x file, so each fix reaches the app the next
+  /// time the WebView loads, with no store release. The slug authorises
+  /// nothing (the token does); it lets Edpire hold your app on a version for a
+  /// while if a new one clashes with it, without holding anyone else back.
+  /// Left empty, the player still loads, on the version everyone gets.
+  static const edpireWorkspace = String.fromEnvironment('EDPIRE_WORKSPACE');
+
+  /// The script URL that updates itself, with the workspace when there is one.
+  static String get sdkUrl => edpireWorkspace.isEmpty
+      ? 'https://edpire.com/sdk/v1.js'
+      : 'https://edpire.com/sdk/v1.js?w=${Uri.encodeQueryComponent(edpireWorkspace)}';
 
   /// Learner-facing language of the assessment, which decides text direction.
   /// This is the assessment's language, not your app's UI language: a French

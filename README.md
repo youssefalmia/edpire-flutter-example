@@ -78,10 +78,13 @@ If that list is empty, create and publish an assessment in Edpire first. Only pu
 ```bash
 cd app
 flutter pub get
-flutter run --dart-define=TOKEN_SERVER=http://10.0.2.2:8787
+flutter run --dart-define=TOKEN_SERVER=http://10.0.2.2:8787 \
+            --dart-define=EDPIRE_WORKSPACE=your-workspace
 ```
 
 The app lists your published assessments by title. Tap one to play it.
+
+`EDPIRE_WORKSPACE` is your workspace's slug, the `w=` in **Settings → Integrations → Your script tag**. Optional: without it, the player loads the version everyone gets.
 
 `--dart-define` is compile-time, so changing `TOKEN_SERVER` needs a full restart, not a hot reload.
 
@@ -124,7 +127,7 @@ and inside that HTML:
 
 ```html
 <div id="root" style="min-height: 100vh"></div>
-<script src="https://cdn.jsdelivr.net/npm/@edpire/sdk@0.12.1/dist/umd/index.global.js"></script>
+<script src="https://edpire.com/sdk/v1.js?w=YOUR_WORKSPACE"></script>
 <script>
   EdpireSDK.EdpireAssessment.mount({
     token: "...",
@@ -135,6 +138,8 @@ and inside that HTML:
 ```
 
 The bundle carries its own React inside a closure, so your stack and your React version are irrelevant to it.
+
+**The player updates itself, with no store release.** `edpire.com/sdk/v1.js` redirects to the exact 1.x file on jsDelivr, so each fix reaches the app the next time the WebView loads, while the HTML your app ships never changes. A change you would have to act on comes as SDK 2.0 on `v2.js`, never on `v1`. Inline HTML with no base URL works: the redirect needs no origin.
 
 ---
 
@@ -181,7 +186,7 @@ Every one of these is already handled in the code. They are listed because each 
 
 **Nothing to register for mobile.** The embed player is origin-scoped on the web, and a native WebView loading inline HTML has an opaque origin. Edpire accepts that deliberately, so there is no origin to add for mobile. The token is what authorises the request.
 
-**Pin the SDK version.** `@edpire/sdk` is pre-1.0, so minor releases can change behaviour. `Config.sdkVersion` pins it. Bump it on purpose.
+**Give the script URL your workspace.** `Config.edpireWorkspace` (`--dart-define=EDPIRE_WORKSPACE`) puts it in `v1.js?w=`. It lets Edpire hold your app on a version for a while if a new one clashes with it, without holding anyone else back, and lets **Settings → Integrations** show that your app follows `v1`. To test every version yourself before learners get it, pin an exact one instead (`https://cdn.jsdelivr.net/npm/@edpire/sdk@1.0.0/dist/umd/index.global.js`) and bump it with an app release; never `@latest` or a range, which jsDelivr caches for up to 7 days.
 
 **The bundle is around 700 KB gzipped**, because it carries React, the maths renderer and the rich text engine. Load it on the screen that runs the assessment, not at app start.
 
@@ -218,7 +223,7 @@ Deliberately. Bring these from your own app:
 
 Flutter 3.41.9 stable, on an Android 15 emulator and a physical Android device. iOS uses the same WebView approach and the same token endpoint.
 
-The device run used `@edpire/sdk` 0.6.10. The pin is now 0.12.1 (25 November 2026): the server sends names, and this app's player HTML was checked at phone width against a local Edpire with that bundle (one scroller, the top bar sticking). That check ran in a desktop browser, not on a device.
+The device run used `@edpire/sdk` 0.6.10. On 17 December 2026 the player HTML this app builds loaded 1.0.0 through `edpire.com/sdk/v1.js` at phone width against a local Edpire, with the server on `@edpire/sdk` 1.0.0: the paper drew in one scroller, the submit scored, and the result reached the native side. That check ran in a desktop browser, not on a device; the `v1.js` redirect itself was tried from inline HTML in a real Android WebView when it was built.
 
 ## Documentation
 
